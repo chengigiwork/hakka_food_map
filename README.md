@@ -24,6 +24,8 @@ hakka_food_map/
 │  ├─ wsgi_pythonanywhere.py PythonAnywhere 的 WSGI 設定（複製貼上用）
 │  ├─ API_串接說明.md         給前端（角色 C）的 Request／Response 範例
 │  └─ 測試指令_7筆.md         curl 測試指令
+├─ templates/                 前端 HTML（角色 C，index.html 會顯示在網站首頁 /）
+├─ static/                    前端 CSS／JS／圖片（角色 C，網址為 /static/...）
 └─ 04_data_clean/
    ├─ 客庄食光地圖_料理資料_v1.csv   15 筆、21 欄位
    └─ 客庄食光地圖_FAQ_v1.csv        30 筆、10 欄位
@@ -65,6 +67,8 @@ python test_api.py
 
 | 方法 | 路徑 | 說明 |
 |---|---|---|
+| GET | `/` | 網站首頁（templates/index.html；沒有前端檔案時顯示 API 清單） |
+| GET | `/<頁面>.html` | 其他前端頁面，例如 `/about.html` → templates/about.html |
 | GET | `/api/health` | 服務狀態與目前模式（ai／offline） |
 | GET | `/api/dishes` | 已查證料理清單，支援 `?category=`、`?region=`（苗栗市、公館、銅鑼、獅潭、全苗栗）、`?saltiness=`、`?include_all=true` |
 | GET | `/api/dishes/<dish_id>` | 完整 21 欄位＋`similar_dish_name`，找不到回 404 |

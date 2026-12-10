@@ -79,6 +79,7 @@ nano .env
 3. 把編輯器裡原本的內容 **全部刪掉**（Ctrl+A 再按 Delete），貼上下面這段，把 `你的帳號` 改成你的帳號名稱：
 
 ```python
+import importlib.util
 import sys
 
 USERNAME = "你的帳號"   # ← 改成你的 PythonAnywhere 帳號名稱
@@ -87,7 +88,11 @@ project_path = f"/home/{USERNAME}/hakka_food_map/02_code"
 if project_path not in sys.path:
     sys.path.insert(0, project_path)
 
-from app import app as application
+spec = importlib.util.spec_from_file_location("hakka_backend", f"{project_path}/app.py")
+hakka_backend = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(hakka_backend)
+
+application = hakka_backend.app
 ```
 
 4. 按右上角 **Save**。

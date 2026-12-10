@@ -31,7 +31,7 @@ import time
 from pathlib import Path
 
 from dotenv import load_dotenv
-from flask import Flask, jsonify, request
+from flask import Flask, abort, jsonify, render_template, request
 from flask_cors import CORS
 
 # Gemini SDK 用「可失敗」的方式匯入：就算新環境沒裝好套件，網站仍可用離線模式展示
@@ -50,6 +50,8 @@ except ImportError:  # pragma: no cover
 BASE_DIR = Path(__file__).resolve().parent            # 02_code/
 PROJECT_DIR = BASE_DIR.parent                         # 專案根目錄
 DATA_DIR = PROJECT_DIR / "04_data_clean"              # 正式資料目錄
+TEMPLATE_DIR = PROJECT_DIR / "templates"              # 前端 HTML（角色 C）
+STATIC_DIR = PROJECT_DIR / "static"                   # 前端 CSS／JS／圖片（角色 C）
 
 DISH_CSV = DATA_DIR / "客庄食光地圖_料理資料_v1.csv"
 FAQ_CSV = DATA_DIR / "客庄食光地圖_FAQ_v1.csv"
@@ -127,7 +129,9 @@ SYSTEM_INSTRUCTION = """你是「客庄食光地圖」網站的美食小幫手�
 7. 資料中標註「整理自網路評論，僅供參考」的口味描述，回答時請保留「僅供參考」的意思。"""
 
 
-app = Flask(__name__)
+# 前端檔案放在專案根目錄的 templates/ 與 static/，而 app.py 在 02_code/，
+# 所以要明確告訴 Flask 去哪裡找（網址 /static/... 會對應到 static/ 資料夾）
+app = Flask(__name__, template_folder=str(TEMPLATE_DIR), static_folder=str(STATIC_DIR))
 app.json.ensure_ascii = False      # 讓 JSON 直接輸出中文，不要變成 \uXXXX
 app.json.sort_keys = False         # 保持欄位順序，前端比較好讀
 CORS(app, resources={r"/api/*": {"origins": "*"}})   # 允許前端（角色 C）跨網域呼叫
@@ -565,9 +569,24 @@ def _no_data_response():
 # ---------------------------------------------------------------------------
 
 @app.get("/")
+def home_page():
+    """網站首頁：顯示前端的 templates/index.html；還沒放前端檔案時改顯示 API 清單。"""
+    if (TEMPLATE_DIR / "index.html").is_file():
+        return render_template("index.html")
+    return api_index()
+
+
+@app.get("/<page>.html")
+def other_page(page):
+    """其他頁面：例如 /about.html 會顯示 templates/about.html，找不到就回 404。"""
+    if re.fullmatch(r"[A-Za-z0-9_\-]+", page) and (TEMPLATE_DIR / f"{page}.html").is_file():
+        return render_template(f"{page}.html")
+    abort(404)
+
+
 @app.get("/api")
-def index():
-    """首頁：直接打開後端網址時顯示 API 清單，方便確認服務有在運作（不是錯誤頁）。"""
+def api_index():
+    """API 清單：方便確認後端有在運作。"""
     return jsonify({
         "service": "客庄食光地圖 API",
         "status": "ok",
@@ -666,7 +685,9 @@ def ask():
 
 @app.errorhandler(404)
 def not_found(_err):
-    return jsonify({"error": "not_found", "message": "找不到這個 API 路徑"}), 404
+    if request.path.startswith("/api"):
+        return jsonify({"error": "not_found", "message": "找不到這個 API 路徑"}), 404
+    return jsonify({"error": "not_found", "message": "找不到這個頁面"}), 404
 
 
 if __name__ == "__main__":

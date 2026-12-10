@@ -564,6 +564,22 @@ def _no_data_response():
 # API 路由
 # ---------------------------------------------------------------------------
 
+@app.get("/")
+@app.get("/api")
+def index():
+    """首頁：直接打開後端網址時顯示 API 清單，方便確認服務有在運作（不是錯誤頁）。"""
+    return jsonify({
+        "service": "客庄食光地圖 API",
+        "status": "ok",
+        "endpoints": {
+            "GET /api/health": "服務狀態",
+            "GET /api/dishes": "料理清單，可加 ?category= ?region= ?saltiness= ?include_all=true",
+            "GET /api/dishes/<dish_id>": "單一料理詳情，例如 /api/dishes/D02",
+            "POST /api/ask": "AI 美食問答，Body：{\"question\": \"水晶餃是什麼味道？\"}",
+        },
+    })
+
+
 @app.get("/api/health")
 def health():
     """確認服務是否正常，以及目前 AI 會不會被呼叫（展示前先打這支確認）。"""
@@ -636,8 +652,12 @@ def ask():
     AI 美食問答。Request JSON：{"question": "水晶餃是什麼味道？"}
     （測試用欄位 "simulate_api_error": true 可模擬 AI 失敗，驗證離線備案）
     """
-    body = request.get_json(silent=True) or {}
-    question = body.get("question", "")
+    # 容錯：前端就算沒有設定 Content-Type: application/json（例如送成 text/plain 或表單），
+    # 也一樣讀得到問題，避免問答框永遠收到「請輸入問題」。
+    body = request.get_json(force=True, silent=True)
+    if not isinstance(body, dict):
+        body = {}
+    question = body.get("question") or request.form.get("question") or request.args.get("question", "")
     if not isinstance(question, str):
         question = ""
     simulate = body.get("simulate_api_error") is True

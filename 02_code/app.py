@@ -568,19 +568,95 @@ def _no_data_response():
 # API 路由
 # ---------------------------------------------------------------------------
 
+# ---------------------------------------------------------------------------
+# 前端頁面路由（角色 C 的 templates/*.html）
+# ---------------------------------------------------------------------------
+
+def dish_with_extras(dish):
+    """把一道料理整理成給頁面用的資料：原本 21 欄位＋相似料理名稱＋拆好的出處清單。"""
+    data = dict(dish)
+    similar = DISH_BY_ID.get(dish.get("similar_dish", ""))
+    data["similar_dish_name"] = similar["name"] if similar else ""
+    data["sources"] = parse_sources(dish)
+    return data
+
+
+@app.context_processor
+def inject_site_data():
+    """
+    讓「每一個頁面」都能直接使用料理資料（Jinja 模板裡可寫 {% for d in dishes %}）。
+    同一份清單提供幾個常見名稱（dishes／foods），前端不管用哪個名字都拿得到。
+    """
+    all_dishes = [dish_with_extras(d) for d in DISHES]
+    return {
+        "dishes": all_dishes,
+        "foods": all_dishes,
+        "popular_dishes": all_dishes[:6],   # 首頁「熱門料理」用，取前 6 道
+        "categories": sorted({d["category"] for d in DISHES}),
+        "regions": ["苗栗市", "公館", "銅鑼", "獅潭", ALL_MIAOLI],
+    }
+
+
+def render_page(template_name, **context):
+    """顯示 templates/ 裡的頁面；檔案還沒放上來時回 404，而不是讓整個網站出錯。"""
+    if not (TEMPLATE_DIR / template_name).is_file():
+        abort(404)
+    return render_template(template_name, **context)
+
+
+@app.get("/index")
 @app.get("/")
-def home_page():
-    """網站首頁：顯示前端的 templates/index.html；還沒放前端檔案時改顯示 API 清單。"""
+def index():
+    """網站首頁：顯示 templates/index.html；還沒放前端檔案時改顯示 API 清單。"""
     if (TEMPLATE_DIR / "index.html").is_file():
         return render_template("index.html")
     return api_index()
 
 
+@app.get("/foods")
+def foods():
+    """料理圖鑑（卡片牆）：templates/foods.html。"""
+    return render_page("foods.html")
+
+
+@app.get("/foods/<dish_id>")
+def food_detail(dish_id):
+    """單一料理詳情：templates/food_detail.html，模板中可用 dish 或 food 取得這道料理。"""
+    dish = DISH_BY_ID.get(dish_id.strip().upper())
+    if not dish:
+        abort(404)
+    data = dish_with_extras(dish)
+    return render_page("food_detail.html", dish=data, food=data, dish_id=data["id"])
+
+
+@app.get("/map", endpoint="map")
+def map_page():
+    """簡單地圖（點鄉鎮篩選）：templates/map.html。"""
+    return render_page("map.html")
+
+
+@app.get("/assistant")
+def assistant():
+    """AI 美食問答頁：templates/assistant.html。"""
+    return render_page("assistant.html")
+
+
+@app.get("/about")
+def about():
+    """關於本站：templates/about.html。"""
+    return render_page("about.html")
+
+
+# 注意：專題範圍規定「不做趣味測驗」，所以刻意不提供 /quiz、/quiz_result 頁面。
+
+
 @app.get("/<page>.html")
 def other_page(page):
-    """其他頁面：例如 /about.html 會顯示 templates/about.html，找不到就回 404。"""
-    if re.fullmatch(r"[A-Za-z0-9_\-]+", page) and (TEMPLATE_DIR / f"{page}.html").is_file():
-        return render_template(f"{page}.html")
+    """相容舊連結：例如 /about.html 也會顯示 templates/about.html（測驗頁除外）。"""
+    if page.startswith("quiz"):
+        abort(404)
+    if re.fullmatch(r"[A-Za-z0-9_\-]+", page) and page != "base":
+        return render_page(f"{page}.html")
     abort(404)
 
 

@@ -68,7 +68,10 @@ python test_api.py
 | 方法 | 路徑 | 說明 |
 |---|---|---|
 | GET | `/` | 網站首頁（templates/index.html；沒有前端檔案時顯示 API 清單） |
+| GET | `/foods`、`/foods/<id>`、`/map`、`/assistant`、`/about` | 前端頁面（foods.html、food_detail.html、map.html、assistant.html、about.html），模板內可直接使用 `dishes`、`popular_dishes`、`categories`、`regions`；詳情頁另有 `dish` |
 | GET | `/<頁面>.html` | 其他前端頁面，例如 `/about.html` → templates/about.html |
+
+> 依專題範圍限制「不做趣味測驗」，後端刻意不提供 `/quiz`、`/quiz_result`。
 | GET | `/api/health` | 服務狀態與目前模式（ai／offline） |
 | GET | `/api/dishes` | 已查證料理清單，支援 `?category=`、`?region=`（苗栗市、公館、銅鑼、獅潭、全苗栗）、`?saltiness=`、`?include_all=true` |
 | GET | `/api/dishes/<dish_id>` | 完整 21 欄位＋`similar_dish_name`，找不到回 404 |

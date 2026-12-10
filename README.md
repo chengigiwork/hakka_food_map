@@ -68,7 +68,8 @@ python test_api.py
 | 方法 | 路徑 | 說明 |
 |---|---|---|
 | GET | `/` | 網站首頁（templates/index.html；沒有前端檔案時顯示 API 清單） |
-| GET | `/foods`、`/foods/<id>`、`/map`、`/assistant`、`/about` | 前端頁面（foods.html、food_detail.html、map.html、assistant.html、about.html），模板內可直接使用 `dishes`、`popular_dishes`、`categories`、`regions`；詳情頁另有 `dish` |
+| GET | `/foods`（?category= ?q=）、`/foods/<料理編號>`、`/map`（?region=）、`/about` | 前端頁面，模板變數依 C 的設計：`popular_foods`、`foods`、`food`、`categories`、`regions`、`map_locations`、`site_sources`、`nav_items` |
+| GET／POST | `/assistant`（?food=料理編號） | 問答頁，表單送出後由後端跑同樣的 5 步驟，結果放在 `messages` |
 | GET | `/<頁面>.html` | 其他前端頁面，例如 `/about.html` → templates/about.html |
 
 > 依專題範圍限制「不做趣味測驗」，後端刻意不提供 `/quiz`、`/quiz_result`。

@@ -570,30 +570,115 @@ def _no_data_response():
 
 # ---------------------------------------------------------------------------
 # 前端頁面路由（角色 C 的 templates/*.html）
+# 變數名稱依照 C 的模板：popular_foods、foods、food、categories、regions、
+# map_locations、messages、site_sources、nav_items……
 # ---------------------------------------------------------------------------
 
-def dish_with_extras(dish):
-    """把一道料理整理成給頁面用的資料：原本 21 欄位＋相似料理名稱＋拆好的出處清單。"""
-    data = dict(dish)
+# 各鄉鎮的大約中心座標（只用來在地圖上標示鄉鎮位置，不是店家定位）
+REGION_COORDS = {
+    "苗栗市": (24.5602, 120.8214),
+    "公館": (24.4990, 120.8226),
+    "銅鑼": (24.4890, 120.7865),
+    "獅潭": (24.5400, 120.9200),
+}
+REGION_ORDER = ["苗栗市", "公館", "銅鑼", "獅潭", ALL_MIAOLI]
+
+NAV_ITEMS = [
+    ("home", "/", "首頁"),
+    ("foods", "/foods", "料理圖鑑"),
+    ("map", "/map", "美食地圖"),
+    ("assistant", "/assistant", "AI 美食問答"),
+    ("about", "/about", "關於本站"),
+]
+
+
+class Region(dict):
+    """鄉鎮資料：模板可用 region.id／region.name，直接印 {{ region }} 時顯示名稱。"""
+    def __str__(self):
+        return self.get("name", "")
+
+    __html__ = __str__
+
+
+def make_region(name):
+    return Region(id=name, name=name)
+
+
+def find_image_url(filename):
+    """如果 C 有把料理圖片放進 static/images（或 static/img），就回傳圖片網址，沒有就回空字串。"""
+    if not filename:
+        return ""
+    for folder in ("images", "img"):
+        if (STATIC_DIR / folder / filename).is_file():
+            return f"/static/{folder}/{filename}"
+    return ""
+
+
+def to_source_items(sources):
+    """把出處轉成模板用的格式：title／url／license（資料沒有授權欄位，所以 license 留空）。"""
+    return [{"title": s["source"], "url": s["source_url"], "license": ""} for s in sources]
+
+
+def food_view(dish):
+    """
+    把一道料理整理成前端模板需要的格式。
+    - slug 直接用料理編號（例如 D01），網址 /foods/D01
+    - summary 用口味描述，features 組合鹹淡與口感，ingredients 拆成清單
+    - 「待確認」的欄位顯示為「資料查證中」，不會編造內容
+    """
+    def show(v):
+        return "資料查證中" if v == PENDING_MARK else v
+
     similar = DISH_BY_ID.get(dish.get("similar_dish", ""))
-    data["similar_dish_name"] = similar["name"] if similar else ""
-    data["sources"] = parse_sources(dish)
+    regions = [make_region(dish["region"])]
+    features = "；".join(x for x in [
+        f"口味：{show(dish['taste'])}" if dish["taste"] else "",
+        f"鹹淡：{show(dish['saltiness'])}" if dish["saltiness"] else "",
+        f"口感：{show(dish['texture'])}" if dish["texture"] else "",
+        f"調味：{show(dish['seasoning'])}" if dish["seasoning"] else "",
+        f"吃法：{show(dish['how_to_eat'])}" if dish["how_to_eat"] else "",
+        f"容易搞混：{similar['name']}（{dish['difference']}）" if similar else "",
+    ] if x)
+    ingredients = [] if dish["ingredients"] == PENDING_MARK else split_terms(dish["ingredients"])
+    data = dict(dish)   # 保留原本 21 欄位，模板也可以直接用 dish.taste 等欄位
+    data.update({
+        "slug": dish["id"],
+        "summary": show(dish["taste"]),
+        "features": features,
+        "story": dish["story"],
+        "ingredients": ingredients,
+        "regions": regions,
+        "region_name": dish["region"],
+        "image_url": find_image_url(dish["image"]),
+        "image_alt": f"{dish['name']}的照片",
+        "similar_dish_name": similar["name"] if similar else "",
+        "sources": to_source_items(parse_sources(dish)),
+    })
     return data
+
+
+def find_dish(slug):
+    """用網址上的 slug（料理編號，大小寫皆可）找料理，找不到回 None。"""
+    return DISH_BY_ID.get((slug or "").strip().upper())
 
 
 @app.context_processor
 def inject_site_data():
-    """
-    讓「每一個頁面」都能直接使用料理資料（Jinja 模板裡可寫 {% for d in dishes %}）。
-    同一份清單提供幾個常見名稱（dishes／foods），前端不管用哪個名字都拿得到。
-    """
-    all_dishes = [dish_with_extras(d) for d in DISHES]
+    """每個頁面都會自動拿到的共用資料（導覽列、料理清單、分類、鄉鎮、網站出處）。"""
+    all_foods = [food_view(d) for d in DISHES]
+    hero = ""
+    for name in ("hero.jpg", "hero.png", "hero.webp"):
+        hero = hero or find_image_url(name)
     return {
-        "dishes": all_dishes,
-        "foods": all_dishes,
-        "popular_dishes": all_dishes[:6],   # 首頁「熱門料理」用，取前 6 道
-        "categories": sorted({d["category"] for d in DISHES}),
-        "regions": ["苗栗市", "公館", "銅鑼", "獅潭", ALL_MIAOLI],
+        "nav_items": NAV_ITEMS,
+        "popular_foods": all_foods[:6],    # 首頁「熱門料理」：取前 6 道
+        "categories": [{"id": c, "name": c} for c in sorted({d["category"] for d in DISHES})],
+        "regions": [make_region(r) for r in REGION_ORDER],
+        "site_sources": to_source_items(collect_sources([], DISHES)),
+        "contact_email": os.getenv("CONTACT_EMAIL", ""),
+        "hero_image_url": hero,
+        "hero_image_alt": "苗栗客家料理",
+        "is_demo": False,
     }
 
 
@@ -615,39 +700,96 @@ def index():
 
 @app.get("/foods")
 def foods():
-    """料理圖鑑（卡片牆）：templates/foods.html。"""
-    return render_page("foods.html")
+    """料理圖鑑（卡片牆），支援 ?category= 分類篩選與 ?q= 關鍵字搜尋（名稱、別名、口味）。"""
+    current_category = request.args.get("category", "").strip()
+    q = request.args.get("q", "").strip()
+    result = DISHES
+    if current_category:
+        result = [d for d in result if d["category"] == current_category]
+    if q:
+        result = [d for d in result
+                  if q in d["name"] or q in d["alias"] or q in d["taste"] or q in d["category"]]
+    return render_page("foods.html", foods=[food_view(d) for d in result],
+                       current_category=current_category, q=q)
 
 
-@app.get("/foods/<dish_id>")
-def food_detail(dish_id):
-    """單一料理詳情：templates/food_detail.html，模板中可用 dish 或 food 取得這道料理。"""
-    dish = DISH_BY_ID.get(dish_id.strip().upper())
+@app.get("/foods/<slug>")
+def food_detail(slug):
+    """單一料理詳情：模板用 food（或 dish）取得這道料理，找不到回 404。"""
+    dish = find_dish(slug)
     if not dish:
         abort(404)
-    data = dish_with_extras(dish)
-    return render_page("food_detail.html", dish=data, food=data, dish_id=data["id"])
+    data = food_view(dish)
+    return render_page("food_detail.html", food=data, dish=data)
 
 
 @app.get("/map", endpoint="map")
 def map_page():
-    """簡單地圖（點鄉鎮篩選）：templates/map.html。"""
-    return render_page("map.html")
+    """
+    簡單地圖：?region=公館 只顯示該鄉鎮的料理。
+    map_locations 每道料理一筆，座標是鄉鎮中心（「全苗栗」料理沒有單一位置，座標留空）。
+    """
+    current_region = request.args.get("region", "").strip()
+    result = DISHES
+    if current_region:
+        result = [d for d in result if d["region"] == current_region]
+    locations = []
+    for d in result:
+        lat, lng = REGION_COORDS.get(d["region"], (None, None))
+        locations.append({
+            "id": d["id"], "name": d["name"], "lat": lat, "lng": lng,
+            "region_name": d["region"], "summary": d["taste"], "food_slug": d["id"],
+        })
+    return render_page("map.html", map_locations=locations, current_region=current_region,
+                       foods=[food_view(d) for d in result])
 
 
-@app.get("/assistant")
+@app.route("/assistant", methods=["GET", "POST"])
 def assistant():
-    """AI 美食問答頁：templates/assistant.html。"""
-    return render_page("assistant.html")
+    """
+    AI 美食問答頁（表單送出版）：
+    - GET：顯示問答頁；網址有 ?food=D13 時，food_context 為該料理，問題會自動帶上料理名稱
+    - POST：讀取表單的問題，交給 answer_question()（同樣的 5 步驟），把問與答放進 messages
+    """
+    slug = request.values.get("food", "").strip()
+    context_dish = find_dish(slug)
+    food_context = food_view(context_dish) if context_dish else None
+    messages, assistant_error = [], ""
+
+    if request.method == "POST":
+        question = ""
+        for key in ("question", "message", "q", "text", "prompt"):
+            question = (request.form.get(key) or "").strip()
+            if question:
+                break
+        asked = question
+        # 有指定料理、但問題沒寫料理名稱時（例如「會很鹹嗎？」），自動補上料理名稱
+        if context_dish and question and context_dish["name"] not in question:
+            asked = f"{context_dish['name']} {question}"
+        result = answer_question(asked)
+        if question:
+            messages.append({"role": "user", "text": question, "sources": []})
+        reply = result["answer"]
+        if result.get("examples"):
+            reply += " " + "、".join(result["examples"])
+        if result.get("recommendations"):
+            reply += " " + "、".join(r["name"] for r in result["recommendations"])
+        if result.get("ai_label"):
+            reply += f"（{result['ai_label']}）"
+        messages.append({"role": "assistant", "text": reply,
+                         "sources": to_source_items(result.get("sources", []))})
+
+    return render_page("assistant.html", messages=messages, can_ask=True,
+                       assistant_error=assistant_error, food_context=food_context)
 
 
 @app.get("/about")
 def about():
-    """關於本站：templates/about.html。"""
+    """關於本站：templates/about.html（網站出處 site_sources 由共用資料提供）。"""
     return render_page("about.html")
 
 
-# 注意：專題範圍規定「不做趣味測驗」，所以刻意不提供 /quiz、/quiz_result 頁面。
+# 注意：專題範圍規定「不做趣味測驗」，所以目前不提供 /quiz、/quiz_result 頁面（待組內決定）。
 
 
 @app.get("/<page>.html")

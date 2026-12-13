@@ -64,14 +64,14 @@ def _clean_api_key(raw):
     """
     檢查 .env 讀到的金鑰是否像一把真的金鑰；不像就當作「沒有金鑰」（直接走離線模式）。
     - 範本裡的佔位文字（例如「請填入你的金鑰」、your_gemini_api_key_here）不算金鑰。
-    - 真正的 Gemini 金鑰只會有英文、數字、底線與減號；含中文或空白一定是填錯，
+    - 真正的 Gemini 金鑰只會有英文、數字、底線、減號與句點（新金鑰以「AQ.」開頭）；含中文或空白一定是填錯，
       若硬送出去會在 HTTP 標頭編碼時出錯（UnicodeEncodeError）。
     """
     key = (raw or "").strip().strip('"').strip("'")
     placeholders = {"your_gemini_api_key_here", "your_api_key", "請填入你的金鑰"}
     if not key or key.lower() in placeholders:
         return ""
-    if not re.fullmatch(r"[A-Za-z0-9_\-]{10,}", key):
+    if not re.fullmatch(r"[A-Za-z0-9_.\-]{10,}", key):
         return ""
     return key
 
@@ -111,6 +111,13 @@ STORE_KEYWORDS = ["哪家最好吃", "推薦哪家", "營業時間", "還有開�
                   "價格", "多少錢"]
 HEALTH_MESSAGE = ("這個問題和健康有關，本網站無法提供建議。各店家的料理成分可能不同，"
                   "請直接詢問店家；如有過敏或健康狀況，請諮詢醫師或營養師。")
+# 店家排名問法：「哪家／哪間」和「最好吃／比較好吃／推薦」中間夾了料理名稱也要攔下，
+# 例如「哪家粄條最好吃」「哪一間薑絲炒大腸比較好吃」「粄條推薦哪間店」
+STORE_PATTERNS = [
+    r"哪(一)?(家|間)[^？?。！!，,]{0,12}(最|比較|較)?(好吃|推薦|道地|有名|厲害|划算)",
+    r"推薦[^？?。！!，,]{0,6}哪(一)?(家|間)",
+    r"(最|比較)?(好吃|有名|道地)[^？?。！!，,]{0,4}(是)?哪(一)?(家|間)",
+]
 STORE_MESSAGE = "本網站不評比店家，店家資訊也可能變動，請查詢店家的最新公告或直接聯絡店家。"
 
 NO_DATA_MESSAGE = "目前資料庫沒有這個答案"
@@ -188,6 +195,9 @@ def check_sensitive_keywords(question):
             return "health", HEALTH_MESSAGE
     for word in STORE_KEYWORDS:
         if word in question:
+            return "store", STORE_MESSAGE
+    for pattern in STORE_PATTERNS:
+        if re.search(pattern, question):
             return "store", STORE_MESSAGE
     return None
 

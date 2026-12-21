@@ -1,0 +1,54 @@
+{# 共用小工具：料理表情符號、鹹度計、待確認文字 #}
+{% macro dish_emoji(id, category='') -%}
+{%- set by_id = {'D01':'🥟','D02':'🥟','D03':'🍲','D04':'🌼','D05':'🥮','D06':'🍮','D07':'🍜','D08':'🍡','D09':'🍯','D10':'🌿','D11':'🐔','D12':'🦑','D13':'🥩','D14':'🫚','D15':'🍚','D16':'🥣','D17':'🥟','D18':'🍲','D19':'🍊','D20':'🥔','D21':'🍓','D22':'🫚','D23':'🎋','D24':'🐟','D25':'🍡','D26':'🍵','D27':'🍠','D28':'🍢','D29':'🍙'} -%}
+{%- set by_cat = {'小吃':'🥟','米食點心':'🍡','湯品':'🍲','在地特產料理':'🌼','糕餅':'🥮','甜點飲品':'🍮','主食':'🍜','菜餚':'🍳'} -%}
+{{- by_id.get(id) or by_cat.get(category) or '🍽️' -}}
+{%- endmacro %}
+
+{% macro show(v) -%}{{ '資料查證中' if (not v or v == '待確認') else v }}{%- endmacro %}
+
+{% macro salt(level) -%}
+{%- set n = 1 if (level or '').startswith('清淡') else (3 if (level or '').startswith('偏鹹') else (2 if level else 0)) -%}
+<span class="salt" title="鹹淡：{{ level or '資料查證中' }}" aria-label="鹹淡：{{ level or '資料查證中' }}">
+{%- for i in range(3) %}<i class="{{ 'on' if i < n else '' }}"></i>{% endfor -%}
+<b>{{ level or '查證中' }}</b></span>
+{%- endmacro %}
+
+{% macro tung(cls='') -%}
+<svg class="tung {{ cls }}" viewBox="-50 -50 100 100" aria-hidden="true"><g>{% for a in range(0, 360, 72) %}<path transform="rotate({{ a }})" d="M0 -6 C-16 -20 -16 -40 0 -44 C16 -40 16 -20 0 -6Z"/>{% endfor %}</g><circle r="9" class="tung-c"/>{% for a in range(0, 360, 72) %}<circle transform="rotate({{ a + 36 }}) translate(0 -14)" r="2.6" class="tung-d"/>{% endfor %}</svg>
+{%- endmacro %}
+
+{% macro mascot(cls='') -%}
+{# 吉祥物「包仔」：穿藍衫的菜包 #}
+<svg class="mascot {{ cls }}" viewBox="0 0 200 200" aria-hidden="true">
+  <ellipse cx="100" cy="186" rx="58" ry="8" fill="#4F4130" opacity=".18"/>
+  <path class="m-body" d="M100 30 C150 30 178 78 178 118 C178 160 146 180 100 180 C54 180 22 160 22 118 C22 78 50 30 100 30Z"/>
+  <path class="m-pleat" d="M86 34 Q100 18 114 34 M92 40 Q100 30 108 40"/>
+  <path class="m-shirt" d="M30 140 C50 160 150 160 170 140 C172 160 150 180 100 180 C50 180 28 160 30 140Z"/>
+  <path class="m-collar" d="M78 148 Q100 160 122 148 L130 162 Q100 172 70 162Z"/>
+  <path class="m-placket" d="M100 156 Q118 158 132 172"/>
+  <circle class="m-btn" cx="114" cy="160" r="3.2"/><circle class="m-btn" cx="126" cy="167" r="3.2"/>
+  <ellipse class="m-eye" cx="74" cy="104" rx="7" ry="9"/><ellipse class="m-eye" cx="126" cy="104" rx="7" ry="9"/>
+  <circle cx="76" cy="100" r="2.4" fill="#fff"/><circle cx="128" cy="100" r="2.4" fill="#fff"/>
+  <ellipse class="m-blush" cx="58" cy="122" rx="11" ry="7"/><ellipse class="m-blush" cx="142" cy="122" rx="11" ry="7"/>
+  <path class="m-mouth" d="M88 120 Q100 134 112 120"/>
+  <g class="m-tung" transform="translate(140 50) scale(.38)">{% for a in range(0, 360, 72) %}<path transform="rotate({{ a }})" d="M0 -6 C-16 -20 -16 -40 0 -44 C16 -40 16 -20 0 -6Z" fill="#FFFBF2" stroke="#4F4130" stroke-width="5"/>{% endfor %}<circle r="9" fill="#933710"/></g>
+</svg>
+{%- endmacro %}
+
+{% macro food_card(f, tilt=0) -%}
+<a class="fcard" href="/foods/{{ f.slug }}" style="--tilt:{{ tilt }}deg" data-region="{{ f.region_name }}" data-cat="{{ f.category }}">
+  <div class="fcard-pic">
+    {% if f.image_url %}<img src="{{ f.image_url }}" alt="{{ f.image_alt }}" loading="lazy">
+    {% else %}<span class="fcard-emoji" aria-hidden="true">{{ dish_emoji(f.slug, f.category) }}</span>{% endif %}
+    <span class="tag tag-region">📍 {{ f.region_name }}</span>
+  </div>
+  <div class="fcard-body">
+    <span class="tag tag-cat">{{ f.category }}</span>
+    <h3>{{ f.name }}</h3>
+    {% if f.alias %}<p class="alias">又叫「{{ f.alias }}」</p>{% endif %}
+    <p class="summary">{{ f.summary }}</p>
+    {{ salt(f.saltiness) }}
+  </div>
+</a>
+{%- endmacro %}

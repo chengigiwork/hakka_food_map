@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}首頁{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-bg floral" aria-hidden="true"></div>
+  <div class="petals" aria-hidden="true">{% for i in range(9) %}<span style="--i:{{ i }}">{{ M.tung() }}</span>{% endfor %}</div>
+  <div class="wrap hero-in">
+    <div class="hero-copy">
+      <p class="bubble">食飽吂？<small>（客語：吃飽了沒？）</small></p>
+      <p class="where-badge">📍 只介紹苗栗縣</p>
+      <h1>肚子餓了？<br>來苗栗縣客庄<br><mark>開吃</mark>一趟吧！</h1>
+      <p class="lead">苗栗縣的客家料理，從苗栗市的水晶餃到獅潭的仙草。<br>不用背歷史，用「嘴巴」認識客庄就好。</p>
+      <div class="cta">
+        <a class="btn btn-main" href="/map">🗺️ 打開美食地圖</a>
+        <a class="btn btn-ghost" href="/foods">📖 翻料理圖鑑</a>
+      </div>
+    </div>
+    <div class="hero-art">
+      {% if hero_image_url %}<img class="hero-photo" src="{{ hero_image_url }}" alt="{{ hero_image_alt }}">{% endif %}
+      {{ M.mascot('hero-mascot') }}
+      <p class="mascot-say">我是「包仔」！<br>一顆穿藍衫的菜包 👋</p>
+    </div>
+  </div>
+</section>
+
+<section class="ticker" aria-label="料理跑馬燈">
+  <div class="ticker-track">
+    {% for round in range(2) %}{% for f in popular_foods + popular_foods %}<span>{{ M.dish_emoji(f.slug, f.category) }} {{ f.name }}</span>{% endfor %}{% endfor %}
+  </div>
+</section>
+
+<section class="wrap section demo-video" id="video">
+  <div class="sec-head">
+    <h2><span>一分鐘看懂</span>客庄食光地圖怎麼用</h2>
+  </div>
+  <div class="video-frame">
+    <video controls playsinline preload="metadata"
+           poster="{{ url_for('static', filename='hakka/video/demo_poster.jpg') }}">
+      <source src="{{ url_for('static', filename='hakka/video/demo.mp4') }}" type="video/mp4">
+      你的瀏覽器不支援影片播放，可以<a href="{{ url_for('static', filename='hakka/video/demo.mp4') }}">直接下載影片</a>。
+    </video>
+  </div>
+  <p class="video-note">🔊 有旁白與字幕，建議開聲音觀看（約 1 分鐘）</p>
+</section>
+
+<section class="wrap section">
+  <div class="sec-head">
+    <h2><span>本週人氣</span>先從這幾道吃起</h2>
+    <a class="more" href="/foods">看全部料理 →</a>
+  </div>
+  <div class="card-grid three">
+    {% for f in popular_foods %}{{ M.food_card(f, [-1.5, 1, -0.5, 1.5, -1, 0.5][loop.index0 % 6]) }}{% endfor %}
+  </div>
+</section>
+
+<section class="wrap section how">
+  <h2 class="center"><span>三步驟</span>變身客庄美食通</h2>
+  <ol class="steps">
+    <li><b>1</b><h3>看地圖</h3><p>苗栗山多海也多，點鄉鎮就知道那裡吃什麼。</p><a href="/map">去地圖 →</a></li>
+    <li><b>2</b><h3>翻圖鑑</h3><p>鹹不鹹、Q 不 Q、跟誰長得像，一張卡看懂。</p><a href="/foods">去圖鑑 →</a></li>
+    <li><b>3</b><h3>問包仔</h3><p>「梅干扣肉會很鹹嗎？」問 AI 小幫手，30 秒有答案。</p><a href="/assistant">去問問 →</a></li>
+  </ol>
+</section>
+
+<section class="wrap section ask-teaser">
+  <div class="chat-demo">
+    <p class="msg me">菜包跟艾粄差在哪？🤔</p>
+    <p class="msg bot">艾粄外皮加了艾草，是青綠色的；菜包外皮多半是白色。長得像，但一看顏色就分得出來！</p>
+  </div>
+  <div>
+    <h2><span>AI 美食問答</span>不懂就問，不丟臉</h2>
+    <p>只根據我們查證過的資料回答，查不到就老實說，不會亂掰。</p>
+    <a class="btn btn-main" href="/assistant">💬 問問包仔</a>
+  </div>
+</section>
+{% endblock %}

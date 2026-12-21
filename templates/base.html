@@ -1,0 +1,57 @@
+{% import "partials/macros.html" as M %}
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}客庄食光地圖{% endblock %}｜苗栗縣客家美食地圖</title>
+  <meta name="description" content="給年輕人的苗栗縣客家美食地圖：29 道客家料理、鄉鎮地形美食地圖、AI 美食問答。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@400;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='hakka/style.css') }}?v=3">
+  {% block head %}{% endblock %}
+</head>
+<body class="page-{{ request.endpoint or 'page' }}">
+  <a class="skip" href="#main">跳到主要內容</a>
+  <header class="topbar">
+    <div class="wrap topbar-in">
+      <a class="logo" href="/" aria-label="客庄食光地圖 首頁">
+        {{ M.tung('logo-tung') }}
+        <span class="logo-txt"><b>客庄食光地圖</b><small>苗栗縣客家美食大冒險</small></span>
+      </a>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav" aria-label="開啟選單"><span></span><span></span><span></span></button>
+      <nav id="nav" class="nav">
+        {% set ep = request.endpoint %}
+        {% for key, url, label in nav_items %}
+          {% set active = (key == 'home' and ep == 'index') or (key == ep) or (key == 'foods' and ep == 'food_detail') %}
+          <a href="{{ url }}" class="{{ 'on' if active else '' }}" {% if active %}aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="floral-band" aria-hidden="true"></div>
+    <div class="wrap footer-in">
+      <div class="footer-brand">
+        {{ M.mascot('footer-mascot') }}
+        <div>
+          <b>客庄食光地圖</b>
+          <p>「食飽吂？」是客家人見面的招呼語。<br>吃飽了沒？還沒的話，來苗栗縣吧！</p><p class="only-miaoli">📍 本站只介紹苗栗縣 18 鄉鎮市</p>
+        </div>
+      </div>
+      <div class="footer-links">
+        {% for key, url, label in nav_items %}<a href="{{ url }}">{{ label }}</a>{% endfor %}
+      </div>
+      <p class="footer-note">本站為大專課程專題，資料整理自公開來源（出處見各頁）。不評比店家、不提供健康建議。{% if contact_email %} 聯絡：<a href="mailto:{{ contact_email }}">{{ contact_email }}</a>{% endif %}</p>
+    </div>
+  </footer>
+  <script src="{{ url_for('static', filename='hakka/app.js') }}?v=2" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}{{ food.name }}{% endblock %}
+{% block content %}
+<section class="detail-hero floral-soft">
+  <div class="wrap detail-hero-in">
+    <div class="detail-pic">
+      {% if food.image_url %}<img src="{{ food.image_url }}" alt="{{ food.image_alt }}">
+      {% else %}<span class="big-emoji" aria-hidden="true">{{ M.dish_emoji(food.slug, food.category) }}</span>{% endif %}
+      {% if food.image_url and food.image_credit and food.image_credit != '待補' %}<small class="credit">圖片：{{ food.image_credit }}</small>{% endif %}
+    </div>
+    <div class="detail-copy">
+      <a class="back" href="/foods">← 回圖鑑</a>
+      <div class="tags"><span class="tag tag-cat">{{ food.category }}</span>
+        {% for r in food.regions %}<a class="tag tag-region" href="/map#{{ r.name }}">📍 苗栗縣・{{ r.name }}</a>{% endfor %}</div>
+      <h1>{{ food.name }}</h1>
+      {% if food.alias %}<p class="alias">又叫「{{ food.alias }}」</p>{% endif %}
+      <p class="lead">{{ food.summary }}</p>
+      {{ M.salt(food.saltiness) }}
+      <div class="cta">
+        <a class="btn btn-main" href="/assistant?food={{ food.slug }}">💬 問包仔這道菜</a>
+        <a class="btn btn-ghost" href="/map">🗺️ 在地圖上看</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap section detail-grid">
+  <div class="info-card">
+    <h2>👅 吃起來怎樣</h2>
+    <dl>
+      <dt>口味</dt><dd>{{ M.show(food.taste) }}</dd>
+      <dt>口感</dt><dd>{{ M.show(food.texture) }}</dd>
+      <dt>調味</dt><dd>{{ M.show(food.seasoning) }}</dd>
+      <dt>怎麼吃</dt><dd>{{ M.show(food.how_to_eat) }}</dd>
+    </dl>
+  </div>
+  <div class="info-card">
+    <h2>🧺 用了什麼</h2>
+    {% if food.ingredients %}
+      <ul class="chips static">{% for i in food.ingredients %}<li class="chip">{{ i }}</li>{% endfor %}</ul>
+    {% else %}<p class="muted">食材資料查證中，包仔正在努力 🐌</p>{% endif %}
+    <h2>📍 哪裡吃得到</h2>
+    <p>{{ M.show(food.where_to_eat) }}</p>
+    <p class="muted small">本站不推薦特定店家，店家資訊請以店家公告為準。</p>
+  </div>
+  {% if food.story %}
+  <div class="info-card story">
+    <h2>📜 小故事</h2>
+    <p>{{ food.story }}</p>
+  </div>
+  {% endif %}
+  {% if food.similar_dish_name %}
+  <div class="info-card twin">
+    <h2>👯 容易搞混</h2>
+    <p class="vs"><b>{{ food.name }}</b><span>VS</span><a href="/foods/{{ food.similar_dish }}"><b>{{ food.similar_dish_name }}</b></a></p>
+    <p>{{ food.difference }}</p>
+  </div>
+  {% endif %}
+</section>
+
+{% if food.sources %}
+<section class="wrap section sources">
+  <h2 class="small-h">資料出處</h2>
+  <ul>
+    {% for s in food.sources %}<li>{% if s.url %}<a href="{{ s.url }}" target="_blank" rel="noopener">{{ s.title }}</a>{% else %}{{ s.title }}{% endif %}</li>{% endfor %}
+  </ul>
+  {% if food.accessed_date %}<p class="muted small">查閱日期：{{ food.accessed_date }}</p>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

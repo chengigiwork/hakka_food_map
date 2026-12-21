@@ -1,0 +1,17 @@
+# Render 一鍵部署設定（備援站）
+# 金鑰不寫在這裡：部署時 Render 會請你在網頁上填 GEMINI_API_KEY。
+services:
+  - type: web
+    name: hakka-food-map
+    runtime: python
+    plan: free
+    buildCommand: pip install -r 02_code/requirements.txt
+    startCommand: gunicorn --chdir 02_code app:app --bind 0.0.0.0:$PORT --workers 2 --timeout 60
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite

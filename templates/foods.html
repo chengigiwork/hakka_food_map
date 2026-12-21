@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}料理圖鑑{% endblock %}
+{% block content %}
+<section class="page-head floral-soft">
+  <div class="wrap">
+    <p class="kicker">📖 苗栗縣客家料理圖鑑</p>
+    <h1>收集 {{ foods|length }} 道客家味</h1>
+    <p>鹹度計 <span class="salt demo"><i class="on"></i><i></i><i></i></span> 一顆是清淡、三顆是「配飯神器」。</p>
+    <form class="search" action="/foods" method="get" role="search">
+      {% if current_category %}<input type="hidden" name="category" value="{{ current_category }}">{% endif %}
+      <input type="search" name="q" value="{{ q }}" placeholder="找找看：粄、鹹、Q彈…" aria-label="搜尋料理">
+      <button class="btn btn-main" type="submit">搜尋</button>
+    </form>
+    <nav class="chips" aria-label="料理分類">
+      <a href="/foods{% if q %}?q={{ q|urlencode }}{% endif %}" class="chip {{ 'on' if not current_category else '' }}">全部</a>
+      {% for c in categories %}
+        <a href="/foods?category={{ c.id|urlencode }}{% if q %}&q={{ q|urlencode }}{% endif %}" class="chip {{ 'on' if current_category == c.id else '' }}">{{ M.dish_emoji('', c.name) }} {{ c.name }}</a>
+      {% endfor %}
+    </nav>
+  </div>
+</section>
+<section class="wrap section">
+  {% if foods %}
+    <div class="card-grid">
+      {% for f in foods %}{{ M.food_card(f, [-1.5, 1, -0.5, 1.5, -1, 0.5][loop.index0 % 6]) }}{% endfor %}
+    </div>
+  {% else %}
+    <div class="empty">
+      {{ M.mascot('empty-mascot') }}
+      <h2>咦？包仔找不到「{{ q }}」</h2>
+      <p>換個關鍵字試試，或是 <a href="/foods">看全部料理</a>。</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

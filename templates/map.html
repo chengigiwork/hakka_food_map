@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}苗栗縣美食地圖{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+{% endblock %}
+{% block content %}
+{% set local_foods = foods|rejectattr('region_name', 'equalto', '全苗栗')|list %}
+{% set all_foods = foods|selectattr('region_name', 'equalto', '全苗栗')|list %}
+<section class="page-head floral-soft">
+  <div class="wrap">
+    <p class="kicker">🗺️ 苗栗縣 18 鄉鎮市</p>
+    <h1>苗栗縣地形美食地圖</h1>
+    <p>苗栗縣西邊靠海、東邊是雪霸大山，中間是丘陵和山谷。點點看有 📍 的鄉鎮，看看那裡吃什麼！</p>
+    {% if current_region %}<p class="filter-note">目前只顯示「{{ current_region }}」的料理。<a href="/map">看全部 →</a></p>{% endif %}
+  </div>
+</section>
+
+<section class="wrap section map-layout">
+  <div class="map-card">
+    <div class="map-tabs" role="tablist">
+      <button role="tab" class="on" aria-selected="true" data-view="art">🎨 插畫地形</button>
+      <button role="tab" aria-selected="false" data-view="real">⛰️ 真實地形</button>
+    </div>
+    <div class="map-view view-art on">
+      {% include "partials/miaoli_map.html" %}
+      <div class="map-tip" role="status" aria-live="polite" hidden></div>
+    </div>
+    <div class="map-view view-real">
+      <div id="realmap" data-points='{{ map_locations|selectattr("lat")|list|tojson }}'></div>
+      <p class="muted small">地圖底圖：© OpenStreetMap 貢獻者、OpenTopoMap（CC-BY-SA）。標記位置為鄉鎮大約中心，不是店家位置。</p>
+    </div>
+    <p class="map-foot">🏡 苗栗縣 18 個鄉鎮市都是客委會公告的「客家文化重點發展區」，但每個地方的文化不太一樣：海線也很閩南、泰安和南庄有原住民族文化。滑鼠移到鄉鎮上看看！</p>
+  </div>
+
+  <aside class="map-panel" aria-live="polite">
+    <div class="panel-default">
+      {{ M.mascot('panel-mascot') }}
+      <h2>要去哪裡吃？</h2>
+      <p>點地圖上的鄉鎮，或直接選：</p>
+      <div class="town-btns">
+        {% for r in regions if r.name != '全苗栗' %}
+          {% set n = local_foods|selectattr('region_name', 'equalto', r.name)|list|length %}
+          <button type="button" class="chip" data-pick="{{ r.name }}">📍 {{ r.name }} <b>{{ n }}</b></button>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="panel-town" hidden>
+      <button type="button" class="panel-close" aria-label="回到選單">← 換個地方</button>
+      <h2 class="panel-title"></h2>
+      <p class="panel-note muted"></p>
+      <div class="panel-cards">
+        {% for f in local_foods %}{{ M.food_card(f) }}{% endfor %}
+      </div>
+      <div class="panel-empty" hidden>
+        <p>這裡的美食還在路上 🐢<br>資料小組查證中，先看看「全苗栗都吃得到」的料理吧！</p>
+      </div>
+    </div>
+  </aside>
+</section>
+
+{% if all_foods %}
+<section class="wrap section everywhere">
+  <div class="sec-head">
+    <h2><span>全苗栗都吃得到</span>這 {{ all_foods|length }} 道走到哪吃到哪</h2>
+  </div>
+  <p class="muted">這些是客家庄到處都有的家常味，沒有專屬的鄉鎮，所以不放在地圖上。</p>
+  <div class="card-grid small">
+    {% for f in all_foods %}{{ M.food_card(f, [-1, 1, -0.5, 0.5][loop.index0 % 4]) }}{% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
+{% endblock %}

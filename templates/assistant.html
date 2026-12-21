@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}AI 美食問答{% endblock %}
+{% block content %}
+<section class="page-head floral-soft">
+  <div class="wrap">
+    <p class="kicker">💬 AI 美食問答</p>
+    <h1>問問包仔</h1>
+    <p>關於苗栗縣客家料理的口味、吃法、小故事都可以問。包仔只根據查證過的資料回答，查不到就會老實說。</p>
+  </div>
+</section>
+<section class="wrap section chat-wrap">
+  <div class="chat">
+    <div class="chat-log">
+      <div class="msg bot">嗨！我是包仔 👋 {% if food_context %}想知道「{{ food_context.name }}」的什麼呢？{% else %}想吃什麼、想知道什麼，儘管問！{% endif %}</div>
+      {% for m in messages %}
+        <div class="msg {{ 'me' if m.role == 'user' else 'bot' }}">
+          {{ m.text }}
+          {% if m.sources %}<div class="msg-src">出處：{% for s in m.sources %}{% if s.url %}<a href="{{ s.url }}" target="_blank" rel="noopener">{{ s.title }}</a>{% else %}{{ s.title }}{% endif %}{% if not loop.last %}、{% endif %}{% endfor %}</div>{% endif %}
+        </div>
+      {% endfor %}
+      {% if assistant_error %}<div class="msg bot err">{{ assistant_error }}</div>{% endif %}
+    </div>
+    {% if can_ask %}
+    <form class="chat-form" method="post" action="/assistant{% if food_context %}?food={{ food_context.slug }}{% endif %}">
+      <label class="sr" for="q">你的問題</label>
+      <input id="q" name="question" type="text" maxlength="200" required autocomplete="off"
+             placeholder="{% if food_context %}例如：{{ food_context.name }}會很鹹嗎？{% else %}例如：水晶餃是什麼味道？{% endif %}">
+      <button class="btn btn-main" type="submit">送出</button>
+    </form>
+    <div class="chips examples">
+      {% if food_context %}
+        {% for qx in ['是什麼味道？', '會很鹹嗎？', '要怎麼吃？'] %}<button type="button" class="chip" data-ask="{{ qx }}">{{ food_context.name }}{{ qx }}</button>{% endfor %}
+      {% else %}
+        {% for qx in ['水晶餃是什麼味道？', '梅干扣肉會很鹹嗎？', '公館有什麼特色美食？'] %}<button type="button" class="chip" data-ask="{{ qx }}">{{ qx }}</button>{% endfor %}
+      {% endif %}
+    </div>
+    {% endif %}
+    <p class="muted small">⚠️ 不回答店家評比、價格、營業時間，也不提供健康或過敏建議。</p>
+  </div>
+  <div class="chat-side">{{ M.mascot('chat-mascot') }}</div>
+</section>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}關於本站{% endblock %}
+{% block content %}
+<section class="page-head floral-soft">
+  <div class="wrap">
+    <p class="kicker">🏡 關於本站</p>
+    <h1>為什麼做客庄食光地圖？</h1>
+  </div>
+</section>
+<section class="wrap section about-grid">
+  <div class="info-card">
+    <h2>🎯 給誰看</h2>
+    <p>給剛開始認識客家文化的大專生。我們相信，認識一個地方最快的方法，就是吃它的食物。</p>
+  </div>
+  <div class="info-card">
+    <h2>📍 範圍：只有苗栗縣</h2>
+    <p>本站只介紹<b>苗栗縣</b> 18 個鄉鎮市的客家料理。苗栗縣 18 鄉鎮市都是客家委員會公告的「客家文化重點發展區」；同時，海線鄉鎮也有濃厚的閩南文化，泰安、南庄等地則有泰雅族、賽夏族文化。</p>
+  </div>
+  <div class="info-card">
+    <h2>🔍 資料怎麼來</h2>
+    <p>每道料理都整理自政府網站、辭典與媒體報導，並標註出處。還沒查證清楚的欄位，會寫「資料查證中」，不會亂編。</p>
+  </div>
+  <div class="info-card">
+    <h2>🙅 我們不做的事</h2>
+    <p>不評比店家、不提供價格與營業時間、不提供健康或過敏建議。想去吃的話，請以店家最新公告為準。</p>
+  </div>
+</section>
+{% if site_sources %}
+<section class="wrap section sources">
+  <h2 class="small-h">全站資料出處</h2>
+  <ul>
+    {% for s in site_sources %}<li>{% if s.url %}<a href="{{ s.url }}" target="_blank" rel="noopener">{{ s.title }}</a>{% else %}{{ s.title }}{% endif %}</li>{% endfor %}
+    <li><a href="https://www.hakka.gov.tw/" target="_blank" rel="noopener">客家委員會｜客家文化重點發展區（108 年 11 月 5 日公告）</a></li>
+    <li>鄉鎮界線：內政部國土測繪中心開放資料（經 taiwan-atlas 簡化）</li>
+  </ul>
+</section>
+{% endif %}
+{% endblock %}
